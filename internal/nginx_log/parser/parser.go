@@ -325,6 +325,9 @@ func (p *Parser) parseLinesParallel(ctx context.Context, lines []string, startTi
 
 // parseLineOptimized performs optimized parsing of a single line
 func (p *Parser) parseLineOptimized(line []byte, buf *parseBuffer) error {
+	if bytes.HasPrefix(bytes.TrimSpace(line), []byte("{")) {
+		return p.parseJSONLine(line, buf.entry)
+	}
 	pos := 0
 	length := len(line)
 

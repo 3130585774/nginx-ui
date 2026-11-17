@@ -252,6 +252,20 @@ const structuredLogColumns = computed(() => [
     },
   },
   {
+    title: $gettext('Server Name'),
+    dataIndex: 'server_name',
+    width: 200,
+    ellipsis: { showTitle: true },
+    render: (_value: unknown, record: AccessLogEntry) => record.server_name || '-',
+  },
+  {
+    title: $gettext('Host'),
+    dataIndex: 'host',
+    width: 200,
+    ellipsis: { showTitle: true },
+    render: (_value: unknown, record: AccessLogEntry) => record.host || '-',
+  },
+  {
     title: $gettext('Request'),
     dataIndex: 'path',
     ellipsis: {

@@ -230,6 +230,9 @@ func (t *tailer) split(f *followed, data []byte, entries []Entry) []Entry {
 
 // entry parses one line. A line that is no combined format line is kept raw.
 func (t *tailer) entry(path, line string) Entry {
+	if strings.HasPrefix(strings.TrimSpace(line), "{") {
+		return Entry{LogPath: path, Time: t.now().UTC(), Raw: line}
+	}
 	parsed, err := t.parser.ParseLine(line)
 	if err != nil || parsed == nil || parsed.Status == 0 || parsed.Timestamp <= 0 {
 		return Entry{LogPath: path, Time: t.now().UTC(), Raw: line}

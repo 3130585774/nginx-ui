@@ -3,6 +3,7 @@ package searcher
 import (
 	"context"
 	"fmt"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -10,6 +11,7 @@ import (
 	"time"
 
 	"github.com/0xJacky/Nginx-UI/internal/nginx_log/logstore"
+	"github.com/0xJacky/Nginx-UI/internal/nginx_log/parser"
 )
 
 // ColumnarSearcher serves SearchRequests from a logstore.Store instead of
@@ -116,7 +118,7 @@ func (s *ColumnarSearcher) search(ctx context.Context, req *SearchRequest) (*Sea
 		out.Hits = append(out.Hits, &SearchHit{
 			ID:     id,
 			Score:  1,
-			Fields: hitFields(h, opts.Columns),
+			Fields: hitFields(h, req.Fields),
 			Index:  h.Group,
 			Sort:   []string{formatSortValue(sortField, h.Key), id},
 		})
@@ -237,7 +239,11 @@ func searchOptionsFromRequest(req *SearchRequest, defaultLimit int) (logstore.Se
 			opts.Columns = nil
 			break
 		}
-		opts.Columns = append(opts.Columns, f)
+		if f == "host" || f == "server_name" {
+			opts.Columns = append(opts.Columns, "raw")
+		} else {
+			opts.Columns = append(opts.Columns, f)
+		}
 	}
 	if len(req.SearchAfter) > 0 {
 		key, err := parseSortCursor(opts.SortBy, req.SearchAfter)
@@ -293,6 +299,7 @@ func parseSortCursor(field string, after []string) (*logstore.SortKey, error) {
 // json omitempty does not apply), plus the file and group paths.
 func hitFields(h *logstore.Hit, columns []string) map[string]interface{} {
 	r := h.Row
+	host, serverName := parser.SiteFields(r.Raw)
 	all := map[string]interface{}{
 		"timestamp":       float64(r.Timestamp),
 		"status":          float64(r.Status),
@@ -319,6 +326,8 @@ func hitFields(h *logstore.Hit, columns []string) map[string]interface{} {
 		"os_version":      r.OSVersion,
 		"device_type":     r.DeviceType,
 		"raw":             r.Raw,
+		"host":            host,
+		"server_name":     serverName,
 	}
 	if r.UpstreamTime != nil {
 		all["upstream_time"] = *r.UpstreamTime
@@ -326,7 +335,7 @@ func hitFields(h *logstore.Hit, columns []string) map[string]interface{} {
 	if r.Level != "" {
 		all["level"] = r.Level
 	}
-	if len(columns) == 0 {
+	if len(columns) == 0 || slices.Contains(columns, "*") {
 		return all
 	}
 	out := make(map[string]interface{}, len(columns))

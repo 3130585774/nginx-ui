@@ -47,6 +47,8 @@ export interface AnalyticsRequest {
 }
 
 export interface AccessLogEntry {
+  host?: string
+  server_name?: string
   timestamp: number
   ip: string
   method: string

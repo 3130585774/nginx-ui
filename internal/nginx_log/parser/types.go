@@ -7,6 +7,8 @@ import (
 
 // AccessLogEntry represents a parsed access log entry
 type AccessLogEntry struct {
+	Host         string   `json:"host,omitempty"`
+	ServerName   string   `json:"server_name,omitempty"`
 	Timestamp    int64    `json:"timestamp"` // Unix timestamp
 	IP           string   `json:"ip"`
 	RegionCode   string   `json:"region_code"`
